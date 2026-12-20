@@ -13,6 +13,7 @@
     color: #eaf4ff;
     min-height: 100vh;
     overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
   }
   .wrap {
     max-width: 480px;
@@ -31,7 +32,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    z-index: 5;
+    z-index: 5; /* ниже переднего снега (10), выше заднего (0) */
     transition: opacity 0.8s ease, transform 0.8s ease;
     padding: 20px;
     text-align: center;
@@ -40,6 +41,20 @@
     opacity: 0;
     transform: scale(1.05);
     pointer-events: none;
+  }
+  .cover-img {
+    width: clamp(150px, 42vh, 230px);
+    height: clamp(150px, 42vh, 230px);
+    object-fit: cover;
+    border-radius: 24px;
+    border: 3px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 0 28px rgba(46, 168, 255, 0.75), 0 0 55px rgba(255, 215, 0, 0.35);
+    margin-bottom: 14px;
+    animation: floatCover 3s ease-in-out infinite;
+  }
+  @keyframes floatCover {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-8px) scale(1.02); }
   }
   #start-screen h1 {
     font-size: 1.7em;
@@ -50,7 +65,7 @@
   #start-screen p {
     color: #b7c9e6;
     font-size: 1em;
-    margin-bottom: 30px;
+    margin-bottom: 26px;
     max-width: 320px;
   }
   .start-btn {
@@ -68,23 +83,6 @@
   @keyframes pulseBtn {
     0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(46,168,255,0.7); }
     50% { transform: scale(1.06); box-shadow: 0 0 50px rgba(46,168,255,1); }
-  }
-
-  /* Картинка на стартовом экране */ 
-  .cover-img {
-    width: clamp(150px, 42vh, 230px);
-    height: clamp(150px, 42vh, 230px);
-    object-fit: cover;
-    border-radius: 24px;
-    border: 3px solid rgba(255, 255, 255, 0.75);
-    box-shadow: 0 0 28px rgba(46, 168, 255, 0.75), 0 0 55px rgba(255, 215, 0, 0.35);
-    margin-bottom: 14px;
-    animation: floatCover 3s ease-in-out infinite;
-  }
-
-  @keyframes floatCover {
-    0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-8px) scale(1.02); }
   }
 
   /* ---------- Основной контент ---------- */
@@ -184,13 +182,15 @@
     border: 2px dashed #2ea8ff;
   }
 
-  /* ---------- Снег (два слоя) ---------- */
-  .snow-back, .snow-front {
+  /* ---------- Снег (два слоя, аппаратное ускорение) ---------- */
+  .snow-back, .snow-front, .heart-back, .heart-front {
     position: fixed;
     top: -40px;
     pointer-events: none;
     user-select: none;
     animation: fallSnow linear infinite;
+    will-change: transform;
+    -webkit-transform: translate3d(0, 0, 0);
   }
   .snow-back {
     z-index: 0;
@@ -204,17 +204,10 @@
     text-shadow: 0 0 8px rgba(255,255,255,0.8);
   }
   @keyframes fallSnow {
-    0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
     10% { opacity: 1; }
     90% { opacity: 1; }
-    100% { transform: translate(var(--drift, 40px), 115vh) rotate(360deg); opacity: 0; }
-  }
-  .heart-back, .heart-front {
-    position: fixed;
-    top: -40px;
-    pointer-events: none;
-    user-select: none;
-    animation: fallSnow linear infinite;
+    100% { transform: translate3d(var(--drift, 40px), 115vh, 0) rotate(360deg); opacity: 0; }
   }
   .heart-back { z-index: 0; opacity: 0.7; }
   .heart-front { z-index: 10; }
@@ -299,7 +292,6 @@
 <body>
 
 <!-- Стартовый экран -->
-<!-- Стартовый экран -->
 <div id="start-screen">
   <img class="cover-img" src="img/cover.jpg" alt="Никита" onerror="tryJpeg(this)">
   <h1>🎄 Для Никиты 🎄</h1>
@@ -312,6 +304,7 @@
   <h1 class="main-title">Новогодний квест Никиты 🎅</h1>
   <div class="subtitle">Никита, сегодня ты — юный помощник Деда Мороза!</div>
 
+  <!-- Шаг 1 -->
   <div class="panel" data-step="1">
     <img src="img/panel1.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
@@ -323,6 +316,7 @@
     <button class="next-btn" onclick="nextStep(1)">Дальше →</button>
   </div>
 
+  <!-- Шаг 2 -->
   <div class="panel" data-step="2">
     <img src="img/panel2.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
@@ -335,6 +329,7 @@
     <button class="next-btn" onclick="nextStep(2)">Дальше →</button>
   </div>
 
+  <!-- Шаг 3 -->
   <div class="panel" data-step="3">
     <img src="img/panel3.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
@@ -347,6 +342,7 @@
     <button class="next-btn" onclick="nextStep(3)">Дальше →</button>
   </div>
 
+  <!-- Шаг 4 -->
   <div class="panel" data-step="4">
     <img src="img/panel4.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
@@ -359,6 +355,7 @@
     <button class="next-btn" onclick="nextStep(4)">Дальше →</button>
   </div>
 
+  <!-- Шаг 5 -->
   <div class="panel final" data-step="5">
     <img src="img/panel5.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech" style="background:#fff; border-left-color:#1e6fff;">
@@ -381,7 +378,7 @@
 </div>
 
 <script>
-  // --- Тексты для озвучки (если нет mp3) ---
+  // Тексты для запасной озвучки
   const voiceTexts = {
     1: 'Здравствуй, Никита! Пишет тебе Дед Мороз. Прямо перед праздником я потерял свой волшебный посох. Но у меня есть отличный помощник — это ты! Ты готов пройти три испытания и найти подарок?',
     2: 'Испытание первое. Найди то, что светит в темноте и помогает видеть дорогу. Это твой первый волшебный знак!',
@@ -390,19 +387,19 @@
     5: 'Никита, ты справился! Ты — настоящий юный помощник Деда Мороза. Твой подарок ждёт тебя. С Новым годом!'
   };
 
-  // Пути к mp3 (если записали свой голос). Если файла нет — сработает синтез.
+  // Пути к mp3 (с большой буквы Step, как в репозитории)
   const voiceFiles = {
     1: 'audio/Step1.mp3',
     2: 'audio/Step2.mp3',
-    3: 'audio/step3.mp3',
-    4: 'audio/step4.mp3',
-    5: 'audio/step5.mp3'
+    3: 'audio/Step3.mp3',
+    4: 'audio/Step4.mp3',
+    5: 'audio/Step5.mp3'
   };
 
   let currentAudio = null;
 
   function speakCurrent(step) {
-    // если играет — остановим
+    // Останавливаем предыдущий звук
     if (currentAudio) {
       currentAudio.pause();
       currentAudio.currentTime = 0;
@@ -412,29 +409,50 @@
       window.speechSynthesis.cancel();
     }
 
-    // пробуем mp3
+    // Создаём и запускаем аудио сразу внутри клика,
+    // чтобы мобильный браузер не заблокировал воспроизведение
     const audio = new Audio(voiceFiles[step]);
-    let played = false;
-    audio.oncanplaythrough = () => {
-      if (!played) {
-        played = true;
-        currentAudio = audio;
-        audio.play().catch(() => fallbackSpeak(step));
+    audio.preload = 'auto';
+    currentAudio = audio;
+
+    let fallbackTimer = setTimeout(() => {
+      if (audio.paused && audio.currentTime === 0) {
+        fallbackSpeak(step);
       }
-    };
-    audio.onerror = () => fallbackSpeak(step);
-    // если за 1 секунду не загрузилось — синтез
-    setTimeout(() => { if (!played) fallbackSpeak(step); }, 1000);
-    audio.load();
+    }, 4000);
+
+    audio.addEventListener('playing', () => clearTimeout(fallbackTimer));
+    audio.addEventListener('error', () => {
+      clearTimeout(fallbackTimer);
+      fallbackSpeak(step);
+    });
+
+    audio.play().catch(() => {
+      clearTimeout(fallbackTimer);
+      fallbackSpeak(step);
+    });
   }
 
   function fallbackSpeak(step) {
     if (!('speechSynthesis' in window)) return;
+
     const utter = new SpeechSynthesisUtterance(voiceTexts[step]);
     utter.lang = 'ru-RU';
-    utter.rate = 0.95;
-    utter.pitch = 1.05;
+    utter.rate = 0.88;
+    utter.pitch = 0.55; // ниже — звучит мужским / дедморозовским
+
+    const voices = window.speechSynthesis.getVoices();
+    const ruVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+    const maleVoice = ruVoices.find(v =>
+      /male|муж|pavel|dmitry|yuri|aidar|ermil|филипп/i.test(v.name)
+    );
+    if (maleVoice) utter.voice = maleVoice;
+
     window.speechSynthesis.speak(utter);
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
   }
 
   // --- Старт квеста ---
@@ -566,7 +584,7 @@
     setTimeout(() => el.remove(), (duration + 3) * 1000);
   }
 
-  // прогрев при запуске
+  // Прогреваем снег сразу при запуске
   for (let i = 0; i < 18; i++) spawnParticle('back', true);
   for (let i = 0; i < 8; i++) spawnParticle('front', true);
 
