@@ -76,8 +76,8 @@
     pointer-events: none;
   }
   .cover-img {
-    width: clamp(150px, 40vh, 225px);
-    height: clamp(150px, 40vh, 225px);
+    width: clamp(150px, 38vh, 220px);
+    height: clamp(150px, 38vh, 220px);
     object-fit: cover;
     border-radius: 24px;
     border: 3px solid rgba(255, 255, 255, 0.75);
@@ -245,6 +245,67 @@
     border: 2px dashed #2ea8ff;
   }
 
+  /* ---------- Ввод кода ---------- */
+  .code-box {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(46, 168, 255, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .code-label {
+    font-size: 0.92em;
+    font-weight: bold;
+    color: #1e6fff;
+  }
+  .code-input {
+    width: 100%;
+    max-width: 230px;
+    text-align: center;
+    font-size: 1.15em;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 2px solid #2ea8ff;
+    background: #f2f9ff;
+    color: #10233f;
+    font-family: inherit;
+    outline: none;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .code-input:focus {
+    border-color: #1e6fff;
+    box-shadow: 0 0 12px rgba(46,168,255,0.5);
+  }
+  .code-input.success {
+    border-color: #26a69a;
+    background: #e0f2f1;
+    color: #00695c;
+  }
+  .code-input.error {
+    border-color: #e53935;
+    background: #ffebee;
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .code-error {
+    color: #d32f2f;
+    font-size: 0.88em;
+    font-weight: bold;
+    min-height: 1.2em;
+    text-align: center;
+  }
+  .code-error.ok {
+    color: #00897b;
+  }
+
   /* ---------- Снег (два слоя) ---------- */
   .snow-back, .snow-front, .heart-back, .heart-front {
     position: fixed;
@@ -398,8 +459,14 @@
     </div>
     <button class="voice-btn" onclick="speakCurrent(2)">🔊 Послушать</button>
     <button onclick="toggleHint(this)">Показать подсказку</button>
-    <div class="hint">🔦 Загляни туда, где лежат фонарики или гирлянды!</div>
-    <button class="next-btn" onclick="nextStep(2)">Дальше →</button>
+    <div class="hint">🔦 Загляни туда, где лежат фонарики или гирлянды! Там тебя ждёт снежинка с кодом.</div>
+
+    <div class="code-box">
+      <div class="code-label">Нашёл снежинку? Введи код с неё:</div>
+      <input type="text" class="code-input" id="code-2" placeholder="Код" autocomplete="off" onkeydown="if(event.key==='Enter') checkCode(2)">
+      <button class="next-btn" onclick="checkCode(2)">Проверить код 🔓</button>
+      <div class="code-error" id="error-2"></div>
+    </div>
   </div>
 
   <!-- Шаг 3 -->
@@ -411,8 +478,14 @@
     </div>
     <button class="voice-btn" onclick="speakCurrent(3)">🔊 Послушать</button>
     <button onclick="toggleHint(this)">Показать подсказку</button>
-    <div class="hint">🧣 Загляни в шкаф, где висят шарфы и варежки!</div>
-    <button class="next-btn" onclick="nextStep(3)">Дальше →</button>
+    <div class="hint">🧣 Загляни в шкаф, где висят шарфы и варежки! Там спрятан следующий код.</div>
+
+    <div class="code-box">
+      <div class="code-label">Введи код со второй снежинки:</div>
+      <input type="text" class="code-input" id="code-3" placeholder="Код" autocomplete="off" onkeydown="if(event.key==='Enter') checkCode(3)">
+      <button class="next-btn" onclick="checkCode(3)">Проверить код 🔓</button>
+      <div class="code-error" id="error-3"></div>
+    </div>
   </div>
 
   <!-- Шаг 4 -->
@@ -424,8 +497,14 @@
     </div>
     <button class="voice-btn" onclick="speakCurrent(4)">🔊 Послушать</button>
     <button onclick="toggleHint(this)">Показать подсказку</button>
-    <div class="hint">🍊 Загляни туда, где лежат мандарины или стоит ёлка!</div>
-    <button class="next-btn" onclick="nextStep(4)">Дальше →</button>
+    <div class="hint">🍊 Загляни туда, где лежат мандарины или стоит ёлка! Там последний код.</div>
+
+    <div class="code-box">
+      <div class="code-label">Введи код с третьей снежинки:</div>
+      <input type="text" class="code-input" id="code-4" placeholder="Код" autocomplete="off" onkeydown="if(event.key==='Enter') checkCode(4)">
+      <button class="next-btn" onclick="checkCode(4)">Проверить код 🔓</button>
+      <div class="code-error" id="error-4"></div>
+    </div>
   </div>
 
   <!-- Шаг 5 -->
@@ -451,11 +530,103 @@
 </div>
 
 <script>
+  // ======================================================
+  // 1. КОДЫ ДЛЯ ПЕРЕХОДА МЕЖДУ ЭТАПАМИ (можно менять!)
+  // ======================================================
+  const stepCodes = {
+    2: ['111', 'свет'],        // код после испытания 1 (шаг 2 → 3)
+    3: ['222', 'тепло'],       // код после испытания 2 (шаг 3 → 4)
+    4: ['333', 'елка', 'мандарин'] // код после испытания 3 (шаг 4 → 5)
+  };
+
+  function normalizeCode(str) {
+    return str.trim().toLowerCase().replace(/ё/g, 'е');
+  }
+
+  function checkCode(step) {
+    const input = document.getElementById(`code-${step}`);
+    const errorEl = document.getElementById(`error-${step}`);
+    if (!input || !errorEl) return;
+
+    const raw = input.value;
+    if (!raw.trim()) {
+      errorEl.textContent = 'Сначала введи код со снежинки!';
+      errorEl.classList.remove('ok');
+      input.classList.remove('success');
+      input.classList.add('error');
+      setTimeout(() => input.classList.remove('error'), 500);
+      return;
+    }
+
+    const userVal = normalizeCode(raw);
+    const validCodes = stepCodes[step].map(normalizeCode);
+
+    if (validCodes.includes(userVal)) {
+      input.classList.remove('error');
+      input.classList.add('success');
+      input.disabled = true;
+      errorEl.textContent = '✅ Код верный! Молодец!';
+      errorEl.classList.add('ok');
+
+      playSuccessSound();
+      spawnCodeSparkles(input);
+
+      setTimeout(() => {
+        nextStep(step);
+      }, 900);
+    } else {
+      input.classList.remove('success');
+      input.classList.add('error');
+      errorEl.textContent = '❌ Неверный код. Посмотри внимательно на снежинку!';
+      errorEl.classList.remove('ok');
+      setTimeout(() => input.classList.remove('error'), 500);
+    }
+  }
+
+  // Волшебный звук при верном коде (не требует mp3)
+  function playSuccessSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99]; // до-ми-соль
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = ctx.currentTime + i * 0.12;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.35);
+      });
+    } catch (e) {}
+  }
+
+  function spawnCodeSparkles(inputEl) {
+    const rect = inputEl.getBoundingClientRect();
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('div');
+      s.className = 'spark';
+      s.textContent = ['✨','⭐','💫','🌟'][Math.floor(Math.random()*4)];
+      s.style.position = 'fixed';
+      s.style.left = (rect.left + rect.width / 2) + 'px';
+      s.style.top = (rect.top + rect.height / 2) + 'px';
+      s.style.setProperty('--dx', (Math.random()*120 - 60) + 'px');
+      s.style.setProperty('--dy', (Math.random()*-100 - 10) + 'px');
+      s.style.zIndex = 25;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1800);
+    }
+  }
+
   // ---------- Фоновая музыка ----------
   const bgMusic = document.getElementById('bg-music');
   const BASE_VOLUME = 0.35;
   let isMusicOn = false;
-  let startStep = 0; // 0 = кнопка "Привет!", 1 = кнопка "Начать квест ❄️"
+  let startStep = 0;
 
   bgMusic.volume = BASE_VOLUME;
 
@@ -504,7 +675,6 @@
   // ---------- Двухэтапная кнопка старта ----------
   function handleStartClick() {
     if (startStep === 0) {
-      // Первое нажатие: включаем музыку и меняем кнопку
       if (bgMusic && bgMusic.paused) {
         bgMusic.volume = BASE_VOLUME;
         bgMusic.play().then(() => {
@@ -521,7 +691,6 @@
       hint.textContent = '🎵 Музыка включена!';
       hint.classList.add('done');
     } else {
-      // Второе нажатие: запускаем сам квест
       startQuest();
     }
   }
@@ -532,7 +701,7 @@
     2: 'Испытание первое. Найди то, что светит в темноте и помогает видеть дорогу. Это твой первый волшебный знак!',
     3: 'Испытание второе. Ты справился! Теперь найди то, что согревает в зимний холод.',
     4: 'Испытание третье. Пахнет праздником! Найди то, что пахнет мандаринами и Новым годом.',
-    5: 'Никита, ты справился! Ты — настоящий юный помощник Деда Мороза. Жди от меня сюрприз! С Новым годом!'
+    5: 'Никита, ты справился! Ты — настоящий юный помощник Деда Мороза. Твой подарок ждёт тебя. С Новым годом!'
   };
 
   const voiceFiles = {
