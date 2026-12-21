@@ -23,6 +23,39 @@
     z-index: 1;
   }
 
+  /* ---------- Кнопка музыки в углу ---------- */
+  .music-btn {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(11, 30, 58, 0.75);
+    border: 2px solid #2ea8ff;
+    color: #fff;
+    font-size: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 30;
+    box-shadow: 0 0 14px rgba(46, 168, 255, 0.6);
+    padding: 0;
+    margin: 0;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .music-btn.playing {
+    border-color: #ffd700;
+    box-shadow: 0 0 16px rgba(255, 215, 0, 0.8);
+    animation: musicPulse 2s ease-in-out infinite;
+  }
+  @keyframes musicPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
   /* ---------- Стартовый экран ---------- */
   #start-screen {
     position: fixed;
@@ -32,7 +65,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    z-index: 5; /* ниже переднего снега (10), выше заднего (0) */
+    z-index: 5;
     transition: opacity 0.8s ease, transform 0.8s ease;
     padding: 20px;
     text-align: center;
@@ -43,8 +76,8 @@
     pointer-events: none;
   }
   .cover-img {
-    width: clamp(150px, 42vh, 230px);
-    height: clamp(150px, 42vh, 230px);
+    width: clamp(150px, 40vh, 225px);
+    height: clamp(150px, 40vh, 225px);
     object-fit: cover;
     border-radius: 24px;
     border: 3px solid rgba(255, 255, 255, 0.75);
@@ -65,12 +98,41 @@
   #start-screen p {
     color: #b7c9e6;
     font-size: 1em;
-    margin-bottom: 26px;
+    margin-bottom: 24px;
     max-width: 320px;
   }
+
+  /* Блок с кнопкой и подсказкой "Нажми меня" */
+  .start-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .press-hint {
+    font-size: 1em;
+    font-weight: bold;
+    color: #ffd700;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+    animation: hintBounce 1.2s ease-in-out infinite;
+    white-space: nowrap;
+  }
+  .press-hint.done {
+    color: #69f0ae;
+    text-shadow: 0 0 10px rgba(105, 240, 174, 0.8);
+    animation: none;
+    font-size: 0.9em;
+  }
+  @keyframes hintBounce {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(-6px) scale(1.05); }
+  }
+
   .start-btn {
     font-size: 1.15em;
-    padding: 16px 38px;
+    padding: 15px 32px;
     border-radius: 40px;
     background: linear-gradient(135deg, #2ea8ff, #1e6fff);
     color: #fff;
@@ -79,10 +141,11 @@
     box-shadow: 0 0 30px rgba(46,168,255,0.7);
     animation: pulseBtn 1.8s infinite;
     font-family: inherit;
+    margin: 0;
   }
   @keyframes pulseBtn {
     0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(46,168,255,0.7); }
-    50% { transform: scale(1.06); box-shadow: 0 0 50px rgba(46,168,255,1); }
+    50% { transform: scale(1.05); box-shadow: 0 0 50px rgba(46,168,255,1); }
   }
 
   /* ---------- Основной контент ---------- */
@@ -182,7 +245,7 @@
     border: 2px dashed #2ea8ff;
   }
 
-  /* ---------- Снег (два слоя, аппаратное ускорение) ---------- */
+  /* ---------- Снег (два слоя) ---------- */
   .snow-back, .snow-front, .heart-back, .heart-front {
     position: fixed;
     top: -40px;
@@ -291,12 +354,22 @@
 </head>
 <body>
 
+<!-- Фоновая музыка -->
+<audio id="bg-music" src="audio/music.mp3" loop preload="auto"></audio>
+
+<!-- Кнопка включения/выключения музыки -->
+<button id="musicBtn" class="music-btn" onclick="toggleMusic()" title="Музыка">🔇</button>
+
 <!-- Стартовый экран -->
 <div id="start-screen">
   <img class="cover-img" src="img/cover.jpg" alt="Никита" onerror="tryJpeg(this)">
   <h1>🎄 Для Никиты 🎄</h1>
   <p>Пришло письмо от Деда Мороза. Готов помочь ему?</p>
-  <button class="start-btn" onclick="startQuest()">Начать квест ❄️</button>
+
+  <div class="start-action">
+    <button class="start-btn" id="startBtn" onclick="handleStartClick()">Привет!</button>
+    <span class="press-hint" id="pressHint">👈 Нажми меня</span>
+  </div>
 </div>
 
 <!-- Основной контент -->
@@ -378,7 +451,82 @@
 </div>
 
 <script>
-  // Тексты для запасной озвучки
+  // ---------- Фоновая музыка ----------
+  const bgMusic = document.getElementById('bg-music');
+  const BASE_VOLUME = 0.35;
+  let isMusicOn = false;
+  let startStep = 0; // 0 = кнопка "Привет!", 1 = кнопка "Начать квест ❄️"
+
+  bgMusic.volume = BASE_VOLUME;
+
+  function updateMusicBtn() {
+    const btn = document.getElementById('musicBtn');
+    if (!btn) return;
+    if (isMusicOn && !bgMusic.paused) {
+      btn.textContent = '🎵';
+      btn.classList.add('playing');
+    } else {
+      btn.textContent = '🔇';
+      btn.classList.remove('playing');
+    }
+  }
+
+  function toggleMusic() {
+    if (!bgMusic) return;
+    if (bgMusic.paused) {
+      bgMusic.volume = BASE_VOLUME;
+      bgMusic.play().then(() => {
+        isMusicOn = true;
+        updateMusicBtn();
+      }).catch(() => {
+        isMusicOn = false;
+        updateMusicBtn();
+      });
+    } else {
+      bgMusic.pause();
+      isMusicOn = false;
+      updateMusicBtn();
+    }
+  }
+
+  bgMusic.addEventListener('error', () => {
+    isMusicOn = false;
+    updateMusicBtn();
+  });
+
+  function duckMusic() {
+    if (isMusicOn && !bgMusic.paused) bgMusic.volume = 0.08;
+  }
+  function unduckMusic() {
+    if (isMusicOn && !bgMusic.paused) bgMusic.volume = BASE_VOLUME;
+  }
+
+  // ---------- Двухэтапная кнопка старта ----------
+  function handleStartClick() {
+    if (startStep === 0) {
+      // Первое нажатие: включаем музыку и меняем кнопку
+      if (bgMusic && bgMusic.paused) {
+        bgMusic.volume = BASE_VOLUME;
+        bgMusic.play().then(() => {
+          isMusicOn = true;
+          updateMusicBtn();
+        }).catch(() => {});
+      }
+
+      startStep = 1;
+      const btn = document.getElementById('startBtn');
+      const hint = document.getElementById('pressHint');
+
+      btn.textContent = 'Начать квест ❄️';
+      hint.textContent = '🎵 Музыка включена!';
+      hint.classList.add('done');
+    } else {
+      // Второе нажатие: запускаем сам квест
+      startQuest();
+    }
+  }
+
+  // ---------- Тексты и голос Деда Мороза ----------
   const voiceTexts = {
     1: 'Здравствуй, Никита! Пишет тебе Дед Мороз. Прямо перед праздником я потерял свой волшебный посох. Но у меня есть отличный помощник — это ты! Ты готов пройти три испытания и найти подарок?',
     2: 'Испытание первое. Найди то, что светит в темноте и помогает видеть дорогу. Это твой первый волшебный знак!',
@@ -387,7 +535,6 @@
     5: 'Никита, ты справился! Ты — настоящий юный помощник Деда Мороза. Твой подарок ждёт тебя. С Новым годом!'
   };
 
-  // Пути к mp3 (с большой буквы Step, как в репозитории)
   const voiceFiles = {
     1: 'audio/Step1.mp3',
     2: 'audio/Step2.mp3',
@@ -399,7 +546,6 @@
   let currentAudio = null;
 
   function speakCurrent(step) {
-    // Останавливаем предыдущий звук
     if (currentAudio) {
       currentAudio.pause();
       currentAudio.currentTime = 0;
@@ -409,8 +555,8 @@
       window.speechSynthesis.cancel();
     }
 
-    // Создаём и запускаем аудио сразу внутри клика,
-    // чтобы мобильный браузер не заблокировал воспроизведение
+    duckMusic();
+
     const audio = new Audio(voiceFiles[step]);
     audio.preload = 'auto';
     currentAudio = audio;
@@ -422,6 +568,8 @@
     }, 4000);
 
     audio.addEventListener('playing', () => clearTimeout(fallbackTimer));
+    audio.addEventListener('ended', unduckMusic);
+    audio.addEventListener('pause', unduckMusic);
     audio.addEventListener('error', () => {
       clearTimeout(fallbackTimer);
       fallbackSpeak(step);
@@ -434,12 +582,15 @@
   }
 
   function fallbackSpeak(step) {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) {
+      unduckMusic();
+      return;
+    }
 
     const utter = new SpeechSynthesisUtterance(voiceTexts[step]);
     utter.lang = 'ru-RU';
     utter.rate = 0.88;
-    utter.pitch = 0.55; // ниже — звучит мужским / дедморозовским
+    utter.pitch = 0.55;
 
     const voices = window.speechSynthesis.getVoices();
     const ruVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
@@ -448,6 +599,9 @@
     );
     if (maleVoice) utter.voice = maleVoice;
 
+    utter.onend = unduckMusic;
+    utter.onerror = unduckMusic;
+
     window.speechSynthesis.speak(utter);
   }
 
@@ -455,8 +609,16 @@
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
   }
 
-  // --- Старт квеста ---
+  // ---------- Старт и шаги квеста ----------
   function startQuest() {
+    if (bgMusic && bgMusic.paused) {
+      bgMusic.volume = BASE_VOLUME;
+      bgMusic.play().then(() => {
+        isMusicOn = true;
+        updateMusicBtn();
+      }).catch(() => {});
+    }
+
     document.getElementById('start-screen').classList.add('hidden');
     document.querySelector('.panel[data-step="1"]').classList.add('active');
     setTimeout(() => {
@@ -464,7 +626,6 @@
     }, 300);
   }
 
-  // --- Переход к следующей панели ---
   function nextStep(current) {
     const next = document.querySelector(`.panel[data-step="${current + 1}"]`);
     if (!next) return;
@@ -474,7 +635,6 @@
     }, 100);
   }
 
-  // --- Поддержка .jpeg ---
   function tryJpeg(img) {
     if (!img.dataset.tried) {
       img.dataset.tried = '1';
@@ -484,14 +644,12 @@
     }
   }
 
-  // --- Подсказки ---
   function toggleHint(btn) {
     const hint = btn.nextElementSibling;
     hint.classList.toggle('show');
     btn.textContent = hint.classList.contains('show') ? 'Скрыть подсказку' : 'Показать подсказку';
   }
 
-  // --- Кнопка подарка ---
   function openGift() {
     const msg = document.getElementById('secretMsg');
     const wrap = document.getElementById('bdayWrap');
@@ -549,7 +707,7 @@
     setTimeout(() => el.remove(), 9000);
   }
 
-  // --- Многослойный снег с мгновенным стартом ---
+  // ---------- Многослойный снег ----------
   function spawnParticle(layer, immediate = false) {
     const el = document.createElement('div');
     const r = Math.random();
@@ -584,7 +742,6 @@
     setTimeout(() => el.remove(), (duration + 3) * 1000);
   }
 
-  // Прогреваем снег сразу при запуске
   for (let i = 0; i < 18; i++) spawnParticle('back', true);
   for (let i = 0; i < 8; i++) spawnParticle('front', true);
 
